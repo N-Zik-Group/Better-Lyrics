@@ -1,16 +1,13 @@
-
 package com.metrolist.music.betterlyrics
 
 import kotlin.test.Test
-import kotlin.test.assertTrue
-import kotlin.test.assertFalse
 import kotlin.test.assertEquals
 
 class TTMLParserTest {
 
     @Test
     fun testV1000AgentMapping() {
-        val ttmlBackground = ""
+        val ttmlBackground = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <head>
                 <metadata>
@@ -29,19 +26,23 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttmlBackground)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        // v1 is prioritized, so v1000 becomes v2
-        assertTrue(, ")"))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.50]{agent:v2}(Group vocal)",
+                "[00:02.00]{agent:v1}Main vocal"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testTimeFormats() {
-        val ttmlTimes = ""
+        val ttmlTimes = """
             <tt xmlns="http://www.w3.org/ns/ttml">
               <body>
                 <div>
@@ -57,20 +58,24 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttmlTimes)
         val lrc = TTMLParser.toLRC(parsedLines)
-        val lrcLines = lrc.trim().lines()
-        
-        assertTrue(, "))
-        assertTrue(, "))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.50]1.5 seconds",
+                "[00:02.00]2000 milliseconds",
+                "[00:03.50]Standard format"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testRoleXBgMapping() {
-        val ttmlRoleBg = ""
+        val ttmlRoleBg = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body>
                 <div>
@@ -80,17 +85,17 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttmlRoleBg)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        assertTrue(, "))
+
+        assertEquals("[00:05.00]{bg}Background role", lrc.trimEnd())
     }
 
     @Test
     fun testWordLevelSync() {
-        val ttmlWordSync = ""
+        val ttmlWordSync = """
             <tt xmlns="http://www.w3.org/ns/ttml">
               <body>
                 <div>
@@ -101,17 +106,23 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttmlWordSync)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:10.00]Hello world",
+                "<Hello:10.0:10.5|world:10.6:11.0>"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testSingleVocalistWithBackground() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body>
                 <div>
@@ -124,18 +135,23 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        assertTrue(, "))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.00]{agent:v1}Main line",
+                "[00:01.20]{bg}bg"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testSingleVocalistNotV1() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body>
                 <div>
@@ -145,18 +161,17 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        // v2 should be preserved
-        assertTrue(, "))
+
+        assertEquals("[00:01.00]{agent:v2}Only singer is v2", lrc.trimEnd())
     }
 
     @Test
     fun testLyricOffset() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml">
               <head>
                 <metadata>
@@ -171,31 +186,29 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
-        // 1.0 + 10.5 = 11.5 seconds = [00:11.50]
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        assertTrue(, "))
-        assertTrue(, "))
+
+        assertEquals(listOf("[00:11.50]Hello", "<Hello:11.5:12.5>"), lrc.trimEnd().lines())
     }
 
     @Test
     fun testTranslationAndRomanSpansAreSkipped() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body>
                 <div>
                   <p begin="00:01.000">
                     <span begin="00:01.000" end="00:02.000">Main lyric</span>
-                    <span ttm:role="x-roman">Romanization</span>
-                    <span ttm:role="x-translation">Translation</span>
+                    <span ttm:role="x-roman" begin="00:02.000" end="00:03.000">Romanization</span>
+                    <span ttm:role="x-translation" begin="00:02.000" end="00:03.000">Translation</span>
                   </p>
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         assertEquals(1, parsedLines.size)
@@ -204,7 +217,7 @@ class TTMLParserTest {
 
     @Test
     fun testSplitSyllableSpansAreMerged() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml">
               <body>
                 <div>
@@ -214,7 +227,7 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         assertEquals(1, parsedLines.size)
@@ -229,7 +242,7 @@ class TTMLParserTest {
 
     @Test
     fun testMultipleBackgroundSpansInOneP() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <body>
                 <div>
@@ -245,19 +258,25 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        // Should be merged into one {bg} line
-        assertTrue(, "))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.00]Main lyric",
+                "<Main lyric:1.0:2.0>",
+                "[00:01.20]{bg}Bg1 Bg2",
+                "<Bg1:1.2:1.5|Bg2:1.6:1.9>"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testV2000AgentMapping() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <head>
                 <metadata>
@@ -276,19 +295,23 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         val lrc = TTMLParser.toLRC(parsedLines)
-        
-        // v1 remains v1, v2000 becomes v2
-        assertTrue(, "))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.00]{agent:v1}Main vocal",
+                "[00:02.00]{agent:v2}Outro vocal"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testSequentialBackgroundDeDuplication() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttm="http://www.w3.org/ns/ttml#metadata">
               <head>
                 <metadata>
@@ -319,23 +342,27 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
         val lrc = TTMLParser.toLRC(parsedLines)
-        val lines = lrc.trim().lines().filter { it.startsWith("[") }
-        
-        assertTrue(, "))
-        assertFalse(, ))
-        assertTrue(, "))
-        assertTrue(, "))
-        assertFalse(, ))
-        assertTrue(, "))
+
+        assertEquals(
+            listOf(
+                "[00:01.00]{bg}Line 1",
+                "[00:02.00]Line 2",
+                "[00:03.00]{agent:v1}Main Line",
+                "[00:03.50]{bg}Nested Bg",
+                "[00:04.00]Line 4",
+                "[00:05.00]{agent:v2}Line 5"
+            ),
+            lrc.trimEnd().lines(),
+        )
     }
 
     @Test
     fun testTtpTimingOnParagraph() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml" xmlns:ttp="http://www.w3.org/ns/ttml#parameter">
               <body>
                 <div>
@@ -345,18 +372,18 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
-        assertFalse(, ))
         val lrc = TTMLParser.toLRC(parsedLines)
-        assertTrue(lrc.contains("[00:02.50]"))
-        assertTrue(lrc.contains("Only timing on ttp"))
+
+        assertEquals(2.5, parsedLines.single().startTime, 0.001)
+        assertEquals("[00:02.50]Only timing on ttp", lrc.trimEnd())
     }
 
     @Test
     fun testParagraphInheritsBeginFromFirstSpan() {
-        val ttml = ""
+        val ttml = """
             <tt xmlns="http://www.w3.org/ns/ttml">
               <body>
                 <div>
@@ -368,11 +395,12 @@ class TTMLParserTest {
                 </div>
               </body>
             </tt>
-        "".trimIndent()
+        """.trimIndent()
 
         val parsedLines = TTMLParser.parseTTML(ttml)
-        assertFalse(, ))
         val lrc = TTMLParser.toLRC(parsedLines)
-        assertTrue(, ").lines().first().startsWith("[00:05.00]"))
+
+        assertEquals(5.0, parsedLines.single().startTime, 0.001)
+        assertEquals("[00:05.00]No begin on p", lrc.lineSequence().first())
     }
 }
