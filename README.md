@@ -50,15 +50,36 @@ Join the N-Zik Discord:
 
 # 📜 Integration
 
-This library is designed to be added as a submodule in Android projects.
+N-Zik includes this library as `:betterlyrics`. When adding it to a different Android app, register the checkout in the host's `settings.gradle.kts`. Adjust the directory if your checkout lives elsewhere.
 
-```groovy
-// settings.gradle.kts
+```kotlin
 include(":betterlyrics")
-
-// build.gradle.kts (app)
-implementation(projects.betterlyrics)
+project(":betterlyrics").projectDir = file("modules/betterlyrics")
 ```
+
+In the app's `build.gradle.kts`, add the project dependency.
+
+```kotlin
+dependencies {
+    implementation(project(":betterlyrics"))
+}
+```
+
+The host build supplies plugin versions and the `libs` catalog. Compare its aliases with [the library catalog](gradle/libs.versions.toml) and [module build file](build.gradle.kts) before syncing. The library targets Java 21, compiles against Android SDK 37 and supports API 24 or later.
+
+## Verify the integration
+
+Run the first command from the standalone library checkout or the second from the N-Zik root. On Windows, replace `./gradlew` with `gradlew.bat`.
+
+```sh
+# Standalone
+./gradlew testDebugUnitTest
+
+# N-Zik
+./gradlew :betterlyrics:testDebugUnitTest
+```
+
+[TTMLParserTest.kt](src/test/kotlin/com/metrolist/music/betterlyrics/TTMLParserTest.kt) covers timestamp formats and word-level timing. Check that the test report includes `testWordLevelSync` and that it passes. In the host player, seek across a line boundary and confirm that the highlighted word follows the new position.
 
 # 🤝 Contributing
 
