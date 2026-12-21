@@ -1,4 +1,6 @@
-package com.metrolist.music.betterlyrics
+package app.n_zik.android.betterlyrics.format
+
+import app.n_zik.android.betterlyrics.TTMLParser
 
 internal fun serializeExtendedLrc(lines: List<TTMLParser.ParsedLine>): String {
     val agentMap = mutableMapOf<String, String>()

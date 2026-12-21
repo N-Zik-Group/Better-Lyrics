@@ -1,4 +1,4 @@
-package com.metrolist.music.betterlyrics.models
+package app.n_zik.android.betterlyrics.models
 
 import kotlinx.serialization.Serializable
 

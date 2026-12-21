@@ -50,6 +50,8 @@ Join the N-Zik Discord:
 
 # 📜 Integration
 
+Update existing imports to use the `app.n_zik.android.betterlyrics` namespace.
+
 N-Zik includes this library as `:betterlyrics`. When adding it to a different Android app, register the checkout in the host's `settings.gradle.kts`. Adjust the directory if your checkout lives elsewhere.
 
 ```kotlin
@@ -79,7 +81,7 @@ Run the first command from the standalone library checkout or the second from th
 ./gradlew :betterlyrics:testDebugUnitTest
 ```
 
-[TTMLParserTest.kt](src/test/kotlin/com/metrolist/music/betterlyrics/TTMLParserTest.kt) covers timestamp formats and word-level timing. Check that the test report includes `testWordLevelSync` and that it passes. In the host player, seek across a line boundary and confirm that the highlighted word follows the new position.
+[TTMLParserTest.kt](src/test/kotlin/app/n_zik/android/betterlyrics/TTMLParserTest.kt) covers timestamp formats and word-level timing. Check that the test report includes `testWordLevelSync` and that it passes. In the host player, seek across a line boundary and confirm that the highlighted word follows the new position.
 
 # 🤝 Contributing
 

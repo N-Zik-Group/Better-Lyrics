@@ -1,6 +1,6 @@
-package com.metrolist.music.betterlyrics
+package app.n_zik.android.betterlyrics
 
-import com.metrolist.music.betterlyrics.models.TTMLResponse
+import app.n_zik.android.betterlyrics.models.TTMLResponse
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp

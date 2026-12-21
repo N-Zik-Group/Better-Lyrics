@@ -6,7 +6,7 @@ plugins {
 }
 
 configure<com.android.build.api.dsl.LibraryExtension> {
-    namespace = "com.metrolist.music.betterlyrics"
+    namespace = "app.n_zik.android.betterlyrics"
     compileSdk = 37
 
     defaultConfig {

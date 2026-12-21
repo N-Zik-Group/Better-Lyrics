@@ -3,9 +3,10 @@
     "Better-Lyrics is a Kotlin library for parsing and managing TTML (Timed Text Markup Language) lyrics, including word-by-word synchronization support.",
     "Used as a Gradle module (':betterlyrics') in the N-Zik app (see N-Zik-Group/N-Zik settings.gradle.kts).",
     "Fork of the Better Lyrics implementation originally created by MetroList.",
-    "Code lives in src/main/kotlin/com/metrolist/music/betterlyrics/: BetterLyrics.kt (fetch/parse entry point, public fetchTTML), TTMLParser.kt (TTML parsing) and models/ (LyricsApiModels.kt).",
-    "Tests live under src/test/kotlin/com/metrolist/music/betterlyrics/ (TTMLParserTest.kt).",
-    "Tone: concise technical library documentation for Kotlin/Android contributors."
+    "The app.n_zik.android.betterlyrics package exposes BetterLyrics.kt and TTMLParser.kt. Locate API responses in models/LyricsApiModels.kt and extended LRC output in format/ExtendedLrcWriter.kt.",
+    "Tests live under src/test/kotlin/app/n_zik/android/betterlyrics/ (TTMLParserTest.kt).",
+    "Tone: concise technical library documentation for Kotlin/Android contributors.",
+    "Anchor each technical page in the current entry points. Trace one normal path and one failure or fallback where applicable. Cite exact source and test files. Mark disabled features clearly and avoid claiming that a test or device check has run."
   ],
   "pages": [
     {
@@ -13,6 +14,15 @@
       "page_notes": [
         {
           "content": "Introduction: what the library parses, where it is used (N-Zik), and its relationship to the MetroList fork."
+        }
+      ]
+    },
+    {
+      "title": "Fetching lyrics",
+      "parent": "Overview",
+      "page_notes": [
+        {
+          "content": "Compare fetchTTML and getLyrics in BetterLyrics.kt. Trace artist, title, album and duration matching, unavailable results and parse errors."
         }
       ]
     },
@@ -34,6 +44,15 @@
       ]
     },
     {
+      "title": "Extended LRC export",
+      "parent": "TTML Parsing",
+      "page_notes": [
+        {
+          "content": "Follow ParsedLine and word timings into serializeExtendedLrc in ExtendedLrcWriter.kt. Use a short synthetic example and distinguish background vocals from the lead."
+        }
+      ]
+    },
+    {
       "title": "Data Models",
       "page_notes": [
         {
@@ -46,6 +65,9 @@
       "page_notes": [
         {
           "content": "TTMLParserTest.kt: parsing scenarios covered and how to add new fixtures."
+        },
+        {
+          "content": "Compare testTimeFormats, testWordLevelSync and testSingleVocalistWithBackground in TTMLParserTest.kt with the parser branches they exercise."
         }
       ]
     },
@@ -53,7 +75,7 @@
       "title": "Integration",
       "page_notes": [
         {
-          "content": "Adding the library as a Gradle submodule in Android projects (':betterlyrics')."
+          "content": "Use :betterlyrics in Gradle and the app.n_zik.android.betterlyrics imports. Show a minimal host call, error handling and how to run TTMLParserTest.kt."
         }
       ]
     }

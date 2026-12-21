@@ -1,4 +1,4 @@
-package com.metrolist.music.betterlyrics
+package app.n_zik.android.betterlyrics
 
 import kotlin.test.Test
 import kotlin.test.assertEquals

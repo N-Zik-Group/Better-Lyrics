@@ -1,9 +1,11 @@
-package com.metrolist.music.betterlyrics
+package app.n_zik.android.betterlyrics
 
 import org.w3c.dom.Element
 import org.w3c.dom.Node
 import timber.log.Timber
 import javax.xml.parsers.DocumentBuilderFactory
+
+import app.n_zik.android.betterlyrics.format.serializeExtendedLrc
 
 object TTMLParser {
 
