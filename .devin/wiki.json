@@ -3,7 +3,7 @@
     "Better-Lyrics is a Kotlin library for parsing and managing TTML (Timed Text Markup Language) lyrics, including word-by-word synchronization support.",
     "Used as a Gradle module (':betterlyrics') in the N-Zik app (see N-Zik-Group/N-Zik settings.gradle.kts).",
     "Fork of the Better Lyrics implementation originally created by MetroList.",
-    "Code lives in src/main/kotlin/com/metrolist/music/betterlyrics/: BetterLyrics.kt (fetch/parse entry point, public fetchTTML), TTMLParser.kt (TTML parsing) and models/ (Track.kt).",
+    "Code lives in src/main/kotlin/com/metrolist/music/betterlyrics/: BetterLyrics.kt (fetch/parse entry point, public fetchTTML), TTMLParser.kt (TTML parsing) and models/ (LyricsApiModels.kt).",
     "Tests live under src/test/kotlin/com/metrolist/music/betterlyrics/ (TTMLParserTest.kt).",
     "Tone: concise technical library documentation for Kotlin/Android contributors."
   ],
@@ -37,7 +37,7 @@
       "title": "Data Models",
       "page_notes": [
         {
-          "content": "models/Track.kt and the lyric data structures produced by the parser."
+          "content": "models/LyricsApiModels.kt and the lyric data structures produced by the parser."
         }
       ]
     },
