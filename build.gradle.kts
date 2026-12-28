@@ -1,3 +1,19 @@
+buildscript {
+    if (project == rootProject) {
+        dependencies {
+            constraints {
+                add("classpath", libs.tooling.bcprov)
+                add("classpath", libs.tooling.bcpkix)
+                add("classpath", libs.tooling.bcutil)
+                add("classpath", libs.tooling.guava)
+                add("classpath", libs.tooling.jose4j)
+                add("classpath", libs.tooling.jdom)
+                add("classpath", libs.commons.lang3)
+            }
+        }
+    }
+}
+
 plugins {
     id("com.android.library")
     kotlin("android")
@@ -35,6 +51,6 @@ dependencies {
     implementation(libs.ktor.serialization)
     implementation(libs.ktor.serialization.json)
     implementation(libs.timber)
-    
+
     testImplementation(kotlin("test"))
 }
