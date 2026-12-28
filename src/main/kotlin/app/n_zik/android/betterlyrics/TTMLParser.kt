@@ -1,13 +1,18 @@
 package app.n_zik.android.betterlyrics
 
+import java.io.StringReader
+import javax.xml.parsers.DocumentBuilderFactory
 import org.w3c.dom.Element
 import org.w3c.dom.Node
+import org.xml.sax.InputSource
+import org.xml.sax.SAXException
 import timber.log.Timber
-import javax.xml.parsers.DocumentBuilderFactory
 
 import app.n_zik.android.betterlyrics.format.serializeExtendedLrc
 
+/** Reads synchronized lyrics and converts parsed lines to extended LRC. */
 object TTMLParser {
+    private const val TAG = "TTMLParser"
 
     /** TTML timing attributes may appear unprefixed or as `ttp:*` (parameter namespace). */
     private const val TTML_PARAMETER_NS = "http://www.w3.org/ns/ttml#parameter"
@@ -75,21 +80,51 @@ object TTMLParser {
         return best
     }
     
+    private inline fun tryProtection(feature: String, configure: () -> Unit) {
+        try {
+            configure()
+        } catch (error: Exception) {
+            Timber.tag(TAG).d("XML setting %s unavailable (%s)", feature, error.javaClass.simpleName)
+        }
+    }
+
+    private fun secureFactory(): DocumentBuilderFactory = DocumentBuilderFactory.newInstance().apply {
+        isNamespaceAware = true
+        // Android XML providers support different subsets of these settings.
+        tryProtection("doctype") { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
+        tryProtection("general entities") { setFeature("http://xml.org/sax/features/external-general-entities", false) }
+        tryProtection("parameter entities") { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        tryProtection("external DTD") { setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) }
+        tryProtection("XInclude") { setXIncludeAware(false) }
+        tryProtection("entity expansion") { isExpandEntityReferences = false }
+    }
+
+    // Reject declarations even on providers without the disallow-doctype feature.
+    private fun hasDocType(source: String): Boolean {
+        var offset = 0
+        while (true) {
+            val start = source.indexOf('<', offset)
+            if (start < 0) return false
+            val endMarker = when {
+                source.startsWith("<!--", start) -> "-->"
+                source.startsWith("<?", start) -> "?>"
+                else -> return source.startsWith("<!DOCTYPE", start)
+            }
+            val end = source.indexOf(endMarker, start + 2)
+            if (end < 0) return false
+            offset = end + endMarker.length
+        }
+    }
+
+    /** Reads TTML without resolving document types or external references. */
     fun parseTTML(ttml: String): List<ParsedLine> {
+        val source = ttml.removePrefix("\uFEFF")
+        if (hasDocType(source)) return emptyList()
         val lines = mutableListOf<ParsedLine>()
         try {
-            val factory = DocumentBuilderFactory.newInstance()
-            factory.isNamespaceAware = true
-            
-            // On Android, some features might not be supported and throw ParserConfigurationException
-            try { factory.setFeature("http://xml.org/sax/features/external-general-entities", false) } catch (e: Exception) {}
-            try { factory.setFeature("http://xml.org/sax/features/external-parameter-entities", false) } catch (e: Exception) {}
-            try { factory.setFeature("http://apache.org/xml/features/nonvalidating/load-external-dtd", false) } catch (e: Exception) {}
-            try { factory.setXIncludeAware(false) } catch (e: Exception) {}
-            try { factory.isExpandEntityReferences = false } catch (e: Exception) {}
-            
-            val builder = factory.newDocumentBuilder()
-            val doc = builder.parse(ttml.byteInputStream())
+            val builder = secureFactory().newDocumentBuilder()
+            builder.setEntityResolver { _, _ -> throw SAXException("External TTML reference") }
+            val doc = builder.parse(InputSource(StringReader(source)))
             val root = doc.documentElement
 
             var globalOffset = 0.0
@@ -110,7 +145,7 @@ object TTMLParser {
                 walk(body, lines, globalOffset, null)
             }
         } catch (e: Exception) {
-            Timber.e(e, "TTMLParser: Failed to parse TTML")
+            Timber.tag(TAG).w("TTML parsing failed (%s)", e.javaClass.simpleName)
             return emptyList()
         }
         return lines
@@ -297,7 +332,7 @@ object TTMLParser {
         return words.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
     }
 
-    /** Serialize parsed lyrics in the extended LRC format. */
+    /** Serializes extended LRC while retaining line, word and background timing. */
     fun toLRC(lines: List<ParsedLine>): String = serializeExtendedLrc(lines)
 
     private fun parseTime(time: String): Double {

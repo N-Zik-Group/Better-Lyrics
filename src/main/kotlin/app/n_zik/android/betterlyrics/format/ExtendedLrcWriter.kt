@@ -3,6 +3,39 @@ package app.n_zik.android.betterlyrics.format
 import app.n_zik.android.betterlyrics.TTMLParser
 
 internal fun serializeExtendedLrc(lines: List<TTMLParser.ParsedLine>): String {
+    val agents = agentLabels(lines)
+    val multi = agents.size > 1 || (agents.size == 1 && ("v1" !in agents || lines.any { it.isBackground }))
+    return buildString(lines.size * 128) {
+        var lastBackground = false
+        for (line in lines) {
+            val agentId = agents[line.agent?.lowercase()]
+            val tag = when {
+                line.isBackground -> if (lastBackground) "" else "{bg}"
+                multi && agentId != null -> "{agent:$agentId}"
+                else -> ""
+            }
+            appendLineWithTiming(line, tag)
+            lastBackground = line.isBackground
+            for (background in line.backgroundLines) {
+                appendLineWithTiming(background, if (lastBackground) "" else "{bg}")
+                lastBackground = true
+            }
+        }
+    }
+}
+
+private fun StringBuilder.appendLineWithTiming(line: TTMLParser.ParsedLine, tag: String) {
+    append(formatLrcTime(line.startTime)).append(tag).append(line.text).append('\n')
+    if (line.words.isEmpty()) return
+    append('<')
+    line.words.forEachIndexed { index, word ->
+        if (index > 0) append('|')
+        append(word.text).append(':').append(word.startTime).append(':').append(word.endTime)
+    }
+    append(">\n")
+}
+
+private fun agentLabels(lines: List<TTMLParser.ParsedLine>): Map<String, String> {
     val agentMap = mutableMapOf<String, String>()
 
     lines.forEach { line ->
@@ -30,58 +63,14 @@ internal fun serializeExtendedLrc(lines: List<TTMLParser.ParsedLine>): String {
         agentMap["v1000"] = "v2"
     }
 
-    val hasBackgroundLine = lines.any { it.isBackground }
-    val multi =
-        agentMap.size > 1 ||
-            (agentMap.size == 1 && !agentMap.containsKey("v1")) ||
-            (hasBackgroundLine && agentMap.size == 1 && agentMap.containsKey("v1"))
-
-    val sb = StringBuilder(lines.size * 128)
-    var lastBg = false
-    lines.forEach { line ->
-        val time = formatLrcTime(line.startTime)
-        val isBg = line.isBackground
-        if (!isBg) lastBg = false
-
-        val agentId = agentMap[line.agent?.lowercase()]
-        val tag = when {
-            isBg -> if (lastBg) "" else "{bg}"
-            multi && agentId != null -> "{agent:$agentId}"
-            else -> ""
-        }
-        if (isBg) lastBg = true
-
-        sb.append(time).append(tag).append(line.text).append('\n')
-        if (line.words.isNotEmpty()) {
-            sb.append('<')
-            line.words.forEachIndexed { i, w ->
-                sb.append(w.text).append(':').append(w.startTime).append(':').append(w.endTime)
-                if (i < line.words.lastIndex) sb.append('|')
-            }
-            sb.append(">\n")
-        }
-        line.backgroundLines.forEach { bg ->
-            val bTag = if (lastBg) "" else "{bg}"
-            sb.append(formatLrcTime(bg.startTime)).append(bTag).append(bg.text).append('\n')
-            lastBg = true
-            if (bg.words.isNotEmpty()) {
-                sb.append('<')
-                bg.words.forEachIndexed { i, w ->
-                    sb.append(w.text).append(':').append(w.startTime).append(':').append(w.endTime)
-                    if (i < bg.words.lastIndex) sb.append('|')
-                }
-                sb.append(">\n")
-            }
-        }
-    }
-    return sb.toString()
+    return agentMap
 }
 
 private fun formatLrcTime(time: Double): String {
     val ms = (time * 1000).toLong()
     val m = ms / 60000
-    val s = (ms % 60000) / 1000
-    val c = (ms % 1000) / 10
+    val s = ms % 60000 / 1000
+    val c = ms % 1000 / 10
     val sb = StringBuilder(10)
     sb.append('[')
     if (m < 10) sb.append('0')

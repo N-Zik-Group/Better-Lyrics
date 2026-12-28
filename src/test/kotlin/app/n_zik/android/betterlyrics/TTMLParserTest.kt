@@ -4,6 +4,31 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TTMLParserTest {
+    @Test
+    fun `rejects document types without confusing comments with declarations`() {
+        val lyrics = """<tt><body><div><p begin="1s">Test</p></div></body></tt>"""
+        val prolog = """<?xml version="1.0"?><!-- metadata -->"""
+        assertEquals(emptyList(), TTMLParser.parseTTML("$prolog<!DOCTYPE tt>$lyrics"))
+        val safe = TTMLParser.parseTTML("$prolog<!-- <!DOCTYPE tt> -->$lyrics")
+        assertEquals(listOf("Test"), safe.map { it.text })
+        assertEquals(safe, TTMLParser.parseTTML("\uFEFF$prolog$lyrics"))
+        assertEquals(emptyList(), TTMLParser.parseTTML("\uFEFF$prolog<!DOCTYPE tt>$lyrics"))
+    }
+
+    @Test
+    fun `background word times stay with their line and reset after the next lead`() {
+        val word = TTMLParser.ParsedWord("Echo", 65.5, 65.75)
+        val echo = TTMLParser.ParsedLine("Echo", 65.5, listOf(word), isBackground = true)
+        val lead = TTMLParser.ParsedLine("Lead", 65.0, emptyList(), "v1", backgroundLines = listOf(echo, echo))
+        val expected = listOf(
+            "[01:05.00]Lead",
+            "[01:05.50]{bg}Echo",
+            "<Echo:65.5:65.75>",
+            "[01:05.50]Echo",
+            "<Echo:65.5:65.75>",
+        )
+        assertEquals(expected + expected, TTMLParser.toLRC(listOf(lead, lead)).trimEnd().lines())
+    }
 
     @Test
     fun testV1000AgentMapping() {
